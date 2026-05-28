@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tippy — Donate page redesign</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700;800&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="donate.css" />
+<style>
+  html, body, #root {
+    margin: 0; padding: 0; height: 100%; width: 100%;
+    background: #efeae2;
+    font-family: 'Sora', 'IBM Plex Sans Thai', system-ui, sans-serif;
+  }
+  body { overflow: hidden; }
+  /* device frame wrapper inside artboard */
+  .frame-host { width: 100%; height: 100%; display: grid; place-items: center; background: transparent; }
+  /* Override IOSDevice inner overflow so our donate page can scroll naturally */
+  .ios-host > div > div:nth-child(3) { overflow: auto !important; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="ios-frame.jsx"></script>
+<script type="text/babel" src="browser-window.jsx"></script>
+<script type="text/babel" src="tweaks-panel.jsx"></script>
+<script type="text/babel" src="donate-shared.jsx"></script>
+<script type="text/babel" src="donate-sections.jsx"></script>
+<script type="text/babel" src="donate-page.jsx"></script>
+
+<script type="text/babel" data-presets="env,react">
+  const { useState, useEffect, useMemo } = React;
+
+  const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
+    "dark": false,
+    "accent": "#6D28D9",
+    "step": 1,
+    "amountStyle": "both",
+    "showFeed": true,
+    "showFaq": true
+  }/*EDITMODE-END*/;
+
+  const ACCENTS = ["#6D28D9", "#2563EB", "#0EA5A0", "#E11D48"];
+
+  function App() {
+    const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
+
+    // apply CSS-level tweaks to <body> so both artboards share them
+    useEffect(() => {
+      document.body.style.setProperty("--accent", t.accent);
+      document.documentElement.classList.toggle("tippy-dark", !!t.dark);
+    }, [t.accent, t.dark]);
+
+    const ds = t.dark; // dark flag
+
+    return (
+      <React.Fragment>
+        <DesignCanvas initialZoom={0.7}>
+          <DCSection id="screens" title="Tippy · donate flow" subtitle="Same prototype on mobile + desktop · tweak in the panel">
+            <DCArtboard id="mobile" label="Mobile · iPhone 15" width={460} height={920}>
+              <div className={"frame-host ios-host " + (ds ? "dark" : "")}>
+                <IOSDevice dark={ds}>
+                  <div style={{ height: "100%", background: ds ? "var(--bg)" : "var(--bg)" }}>
+                    <DonatePage layout="mobile" tweaks={t} setTweak={setTweak} />
+                  </div>
+                </IOSDevice>
+              </div>
+            </DCArtboard>
+
+            <DCArtboard id="desktop" label="Desktop · browser" width={1240} height={920}>
+              <div className={"frame-host " + (ds ? "dark" : "")}>
+                <ChromeWindow
+                  width={1200}
+                  height={870}
+                  url="tippy.gg/plaifa"
+                  tabs={[
+                    { title: "Tip ปลายฟ้า Live · Tippy" },
+                    { title: "YouTube" },
+                  ]}
+                >
+                  <div style={{ width: "100%", height: "100%", background: "var(--bg)" }}>
+                    <DonatePage layout="desktop" tweaks={t} setTweak={setTweak} />
+                  </div>
+                </ChromeWindow>
+              </div>
+            </DCArtboard>
+          </DCSection>
+        </DesignCanvas>
+
+        <TweaksPanel title="Tweaks">
+          <TweakSection label="Appearance" />
+          <TweakToggle
+            label="Dark mode"
+            value={t.dark}
+            onChange={(v) => setTweak("dark", v)}
+          />
+          <TweakColor
+            label="Accent"
+            value={t.accent}
+            options={ACCENTS}
+            onChange={(v) => setTweak("accent", v)}
+          />
+
+          <TweakSection label="Flow preview" />
+          <TweakRadio
+            label="Step"
+            value={String(t.step)}
+            options={["1", "2", "3"]}
+            onChange={(v) => setTweak("step", Number(v))}
+          />
+
+          <TweakSection label="Form" />
+          <TweakRadio
+            label="Amount input"
+            value={t.amountStyle}
+            options={["chips", "slider", "both"]}
+            onChange={(v) => setTweak("amountStyle", v)}
+          />
+
+          <TweakSection label="Sections" />
+          <TweakToggle
+            label="Recent supporters feed"
+            value={t.showFeed}
+            onChange={(v) => setTweak("showFeed", v)}
+          />
+          <TweakToggle
+            label="FAQ"
+            value={t.showFaq}
+            onChange={(v) => setTweak("showFaq", v)}
+          />
+        </TweaksPanel>
+      </React.Fragment>
+    );
+  }
+
+  // Apply dark class to all .dp instances via root
+  const styleEl = document.createElement("style");
+  styleEl.textContent = `
+    html.tippy-dark .dp { background: var(--bg); }
+    html.tippy-dark { color-scheme: dark; }
+  `;
+  document.head.appendChild(styleEl);
+
+  // Watch the html.tippy-dark flag and forward to every .dp element
+  const obs = new MutationObserver(() => {
+    const isDark = document.documentElement.classList.contains("tippy-dark");
+    document.querySelectorAll(".dp").forEach((el) => el.classList.toggle("dark", isDark));
+  });
+  obs.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+
+  // initial paint after react renders — also forward on first frame
+  setTimeout(() => {
+    const isDark = document.documentElement.classList.contains("tippy-dark");
+    document.querySelectorAll(".dp").forEach((el) => el.classList.toggle("dark", isDark));
+  }, 100);
+
+  ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+
+</body>
+</html>

@@ -1,0 +1,68 @@
+// Tippy data model.
+// Dev uses SQLite. For production, change provider to "postgresql"
+// and DATABASE_URL to a Postgres connection string (schema is kept portable:
+// no enums / db-specific types are used, statuses are stored as strings).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String          @id @default(cuid())
+  email        String          @unique
+  passwordHash String
+  createdAt    DateTime        @default(now())
+  profile      StreamerProfile?
+  donations    Donation[]
+}
+
+model StreamerProfile {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  slug        String   @unique
+  displayName String
+  currency    String   @default("THB")
+  minAmount   Int      @default(20) // smallest accepted donation, in THB
+
+  // PromptPay target (money goes directly to the streamer)
+  promptPayId   String? // phone number (0xxxxxxxxx) or 13-digit national ID
+  promptPayName String? // expected receiver name, used to match the slip
+
+  // SlipOK credentials (apiKey stored encrypted at rest)
+  slipOkBranchId String?
+  slipOkApiKey   String?
+
+  // Streamlabs OAuth tokens (stored encrypted at rest)
+  streamlabsAccessToken  String?
+  streamlabsRefreshToken String?
+  streamlabsConnectedAt  DateTime?
+
+  updatedAt DateTime @updatedAt
+}
+
+model Donation {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  donorName String
+  amount    Int      // THB, whole baht
+  message   String   @default("")
+  status    String   @default("pending") // pending | paid | failed
+
+  // Transaction reference from the verified slip. Unique => a slip can only
+  // ever confirm a single donation (replay protection).
+  slipTransRef String? @unique
+
+  createdAt DateTime  @default(now())
+  paidAt    DateTime?
+
+  @@index([userId, createdAt])
+}

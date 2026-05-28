@@ -1,0 +1,24 @@
+# dependencies
+/node_modules
+
+# next.js
+/.next/
+/out/
+next-env.d.ts
+
+# production
+/build
+
+# env / secrets
+.env
+.env*.local
+
+# database
+/prisma/*.db
+/prisma/*.db-journal
+/prisma/migrations/dev.db*
+
+# misc
+*.log
+.DS_Store
+
