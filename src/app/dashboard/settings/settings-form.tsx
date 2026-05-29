@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { getAbsoluteUrl } from "@/lib/utils";
 
 interface InitialValues {
   displayName: string;
@@ -472,7 +473,7 @@ export function SettingsForm({
                 className="rounded-xl border border-slate-200 overflow-hidden p-6 transition-all duration-300 min-h-[220px] flex flex-col justify-end"
                 style={{
                   backgroundColor: form.bgColor || "#FAF7F2",
-                  backgroundImage: form.bgUrl ? `url(${form.bgUrl})` : "none",
+                  backgroundImage: form.bgUrl ? `url("${getAbsoluteUrl(form.bgUrl)}")` : "none",
                   backgroundSize: "cover",
                   backgroundPosition: "center",
                 }}
@@ -483,7 +484,7 @@ export function SettingsForm({
                     className="h-20 transition-all duration-300 relative"
                     style={{
                       background: form.coverUrl 
-                        ? (form.coverUrl.startsWith("linear-gradient") ? form.coverUrl : `url(${form.coverUrl}) center/cover`)
+                        ? (form.coverUrl.startsWith("linear-gradient") ? form.coverUrl : `url("${getAbsoluteUrl(form.coverUrl)}") center/cover`)
                         : "linear-gradient(135deg, #1e1530, #3a225a)"
                     }}
                   >
@@ -493,7 +494,7 @@ export function SettingsForm({
                     <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-amber-400 to-pink-500 border-2 border-white shadow-sm overflow-hidden flex items-center justify-center text-white font-extrabold text-sm relative shrink-0">
                       {form.avatarUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={form.avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
+                        <img src={getAbsoluteUrl(form.avatarUrl)} alt="Avatar" className="w-full h-full object-cover" />
                       ) : (
                         form.displayName.slice(0, 2).toUpperCase() || "TP"
                       )}

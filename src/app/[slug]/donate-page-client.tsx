@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { StreamerHero, StatsStrip, SupportersFeed, FAQList, TrustBand } from "./components";
 import { DonateForm } from "./donate-form";
+import { getAbsoluteUrl } from "@/lib/utils";
 
 export function DonatePageClient({
   profile,
@@ -63,10 +64,11 @@ export function DonatePageClient({
 
   const activeLayout = !isMounted ? "desktop" : isMobile ? "mobile" : "desktop";
 
+  const absoluteBg = getAbsoluteUrl(profile.bgUrl);
   const bgStyle = {
     backgroundColor: profile.bgColor || "var(--bg)",
-    ...(profile.bgUrl ? {
-      backgroundImage: `url(${profile.bgUrl})`,
+    ...(absoluteBg ? {
+      backgroundImage: `url("${absoluteBg}")`,
       backgroundSize: "cover",
       backgroundPosition: "center",
       backgroundAttachment: "fixed",

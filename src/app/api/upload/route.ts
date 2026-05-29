@@ -43,7 +43,9 @@ export async function POST(req: Request) {
 
     await writeFile(filePath, buffer);
     
-    const url = `/uploads/${filename}`;
+    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || "";
+    const cleanBase = baseUrl.endsWith("/") ? baseUrl.slice(0, -1) : baseUrl;
+    const url = `${cleanBase}/uploads/${filename}`;
     return NextResponse.json({ url });
   } catch (error) {
     console.error("Upload error:", error);

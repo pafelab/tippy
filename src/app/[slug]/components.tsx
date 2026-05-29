@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { getAbsoluteUrl } from "@/lib/utils";
 
 export function StreamerHero({
   displayName,
@@ -19,10 +20,13 @@ export function StreamerHero({
   const liveFor = "2h 18m";
   const viewers = 2381;
 
-  const coverStyle = coverUrl
-    ? (coverUrl.startsWith("linear-gradient") || coverUrl.startsWith("radial-gradient")
-      ? { background: coverUrl }
-      : { backgroundImage: `url(${coverUrl})`, backgroundSize: "cover", backgroundPosition: "center" })
+  const absoluteCover = getAbsoluteUrl(coverUrl);
+  const absoluteAvatar = getAbsoluteUrl(avatarUrl);
+
+  const coverStyle = absoluteCover
+    ? (absoluteCover.startsWith("linear-gradient") || absoluteCover.startsWith("radial-gradient")
+      ? { background: absoluteCover }
+      : { backgroundImage: `url("${absoluteCover}")`, backgroundSize: "cover", backgroundPosition: "center" })
     : {};
 
   return (
@@ -38,10 +42,10 @@ export function StreamerHero({
         </div>
       </div>
       <div className="hero-body">
-        <div className="avatar" style={avatarUrl ? { background: "none" } : {}}>
-          {avatarUrl ? (
+        <div className="avatar" style={absoluteAvatar ? { background: "none" } : {}}>
+          {absoluteAvatar ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={avatarUrl} alt={displayName} style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "20px" }} />
+            <img src={absoluteAvatar} alt={displayName} style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "20px" }} />
           ) : (
             <span className="th">{initials}</span>
           )}
