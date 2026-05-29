@@ -11,9 +11,48 @@ interface InitialValues {
   promptPayName: string;
   slipOkBranchId: string;
   hasSlipOkApiKey: boolean;
+  avatarUrl: string;
+  coverUrl: string;
+  bgUrl: string;
+  bgColor: string;
 }
 
-type TabType = "profile" | "promptpay" | "slipok" | "streamlabs";
+function convertToWebP(file: File): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = (event) => {
+      const img = new Image();
+      img.src = event.target?.result as string;
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          reject(new Error("Could not get canvas context"));
+          return;
+        }
+        ctx.drawImage(img, 0, 0);
+        canvas.toBlob(
+          (blob) => {
+            if (blob) {
+              resolve(blob);
+            } else {
+              reject(new Error("Canvas conversion failed"));
+            }
+          },
+          "image/webp",
+          0.85
+        );
+      };
+      img.onerror = (err) => reject(err);
+    };
+    reader.onerror = (err) => reject(err);
+  });
+}
+
+type TabType = "profile" | "promptpay" | "slipok" | "streamlabs" | "design";
 
 export function SettingsForm({
   initial,
@@ -33,9 +72,70 @@ export function SettingsForm({
     promptPayName: initial.promptPayName,
     slipOkBranchId: initial.slipOkBranchId,
     slipOkApiKey: "",
+    avatarUrl: initial.avatarUrl,
+    coverUrl: initial.coverUrl,
+    bgUrl: initial.bgUrl,
+    bgColor: initial.bgColor,
   });
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  const [uploading, setUploading] = useState<{ [key: string]: boolean }>({});
+
+  const PRESETS = [
+    { name: "Default Design", cover: "", bg: "", bgColor: "#FAF7F2" },
+    { name: "Sunset Glow", cover: "linear-gradient(135deg, #FF512F, #DD2476)", bg: "", bgColor: "#FFF5F5" },
+    { name: "Midnight Violet", cover: "linear-gradient(135deg, #7F00FF, #E100FF)", bg: "", bgColor: "#F9F5FF" },
+    { name: "Cyberpunk Neon", cover: "linear-gradient(135deg, #00F2FE, #4FACFE)", bg: "", bgColor: "#0F172A" },
+    { name: "Forest Mist", cover: "linear-gradient(135deg, #11998e, #38ef7d)", bg: "", bgColor: "#F4FBF7" },
+    { name: "Ocean Wave", cover: "linear-gradient(135deg, #2193b0, #6dd5ed)", bg: "", bgColor: "#F0F8FF" },
+  ];
+
+  const applyPreset = (preset: typeof PRESETS[0]) => {
+    update("coverUrl", preset.cover);
+    update("bgUrl", preset.bg);
+    update("bgColor", preset.bgColor);
+  };
+
+  async function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>, fieldName: "avatarUrl" | "coverUrl" | "bgUrl") {
+    let file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploading(prev => ({ ...prev, [fieldName]: true }));
+
+    try {
+      if (file.type.startsWith("image/")) {
+        try {
+          const webpBlob = await convertToWebP(file);
+          const originalName = file.name;
+          const nameWithoutExt = originalName.substring(0, originalName.lastIndexOf(".")) || originalName;
+          const newName = `${nameWithoutExt}.webp`;
+          file = new File([webpBlob], newName, { type: "image/webp" });
+        } catch (convErr) {
+          console.warn("Could not convert image to WebP, uploading original file:", convErr);
+        }
+      }
+
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const res = await fetch("/api/upload", {
+        method: "POST",
+        body: formData,
+      });
+
+      const data = await res.json();
+      if (res.ok && data.url) {
+        update(fieldName, data.url);
+      } else {
+        alert(data.error ?? "Failed to upload file");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("An error occurred during file upload");
+    } finally {
+      setUploading(prev => ({ ...prev, [fieldName]: false }));
+    }
+  }
 
   function update<K extends keyof typeof form>(key: K, value: (typeof form)[K]) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -133,6 +233,22 @@ export function SettingsForm({
             <path strokeLinecap="round" strokeLinejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />
           </svg>
           Stream Alerts
+        </button>
+
+        {/* Tab 5: Design */}
+        <button
+          type="button"
+          onClick={() => setActiveTab("design")}
+          className={`flex items-center gap-2.5 px-4 py-3 text-xs md:text-sm font-semibold rounded-xl transition-all shrink-0 ${
+            activeTab === "design"
+              ? "bg-brand/10 text-brand"
+              : "text-slate-500 hover:text-slate-900 hover:bg-slate-100/50"
+          }`}
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth="2.2" stroke="currentColor" className="h-4 w-4">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M9.53 16.122a3 3 0 0 0-5.78 1.128 2.25 2.25 0 0 1-2.4 2.245 4.5 4.5 0 0 0 8.4-2.245c0-.399-.078-.78-.22-1.128Zm0 0a15.998 15.998 0 0 0 3.388-1.62m-5.043-.025a15.994 15.994 0 0 1-1.622-3.395m3.02-3.02 9.276-9.282a.75.75 0 0 1 1.06 0l2.25 2.25a.75.75 0 0 1 0 1.061L12.015 12.01a15.922 15.922 0 0 1-3.02 3.02Z" />
+          </svg>
+          Page Customize
         </button>
       </div>
 
@@ -337,6 +453,255 @@ export function SettingsForm({
                   </svg>
                 </a>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* Design Settings Content */}
+        {activeTab === "design" && (
+          <div className="space-y-6 animate-fade-in">
+            <div>
+              <h3 className="text-lg font-bold text-slate-800">Page Customization</h3>
+              <p className="text-xs text-slate-400 mt-0.5">Customize how your public donation page looks for your supporters</p>
+            </div>
+
+            {/* Design Preview Panel */}
+            <div className="rounded-2xl border border-slate-200 p-4 bg-slate-50 space-y-3">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">Live Preview</h4>
+              <div 
+                className="rounded-xl border border-slate-200 overflow-hidden p-6 transition-all duration-300 min-h-[220px] flex flex-col justify-end"
+                style={{
+                  backgroundColor: form.bgColor || "#FAF7F2",
+                  backgroundImage: form.bgUrl ? `url(${form.bgUrl})` : "none",
+                  backgroundSize: "cover",
+                  backgroundPosition: "center",
+                }}
+              >
+                {/* Simulated Hero Card */}
+                <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 shadow-sm overflow-hidden w-full max-w-sm mx-auto">
+                  <div 
+                    className="h-20 transition-all duration-300 relative"
+                    style={{
+                      background: form.coverUrl 
+                        ? (form.coverUrl.startsWith("linear-gradient") ? form.coverUrl : `url(${form.coverUrl}) center/cover`)
+                        : "linear-gradient(135deg, #1e1530, #3a225a)"
+                    }}
+                  >
+                    <span className="absolute top-2 left-2 bg-rose-600 text-white text-[8px] font-bold px-1.5 py-0.5 rounded-full uppercase tracking-wider">Live</span>
+                  </div>
+                  <div className="p-4 pt-0 -mt-6 flex items-end gap-3">
+                    <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-amber-400 to-pink-500 border-2 border-white shadow-sm overflow-hidden flex items-center justify-center text-white font-extrabold text-sm relative shrink-0">
+                      {form.avatarUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={form.avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
+                      ) : (
+                        form.displayName.slice(0, 2).toUpperCase() || "TP"
+                      )}
+                    </div>
+                    <div className="min-w-0 pb-1">
+                      <h5 className="font-bold text-slate-800 text-xs truncate">{form.displayName || "Streamer"}</h5>
+                      <p className="text-[10px] text-slate-400 truncate">@{form.slug || "slug"}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Customize Fields */}
+            <div className="grid gap-6 sm:grid-cols-2">
+              
+              {/* Presets */}
+              <div className="sm:col-span-2 space-y-3">
+                <label className={labelClass}>Aesthetic Presets</label>
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                  {PRESETS.map((preset) => (
+                    <button
+                      key={preset.name}
+                      type="button"
+                      onClick={() => applyPreset(preset)}
+                      className="rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100/70 p-2.5 text-left transition-all duration-200 hover:border-slate-300 group"
+                    >
+                      <div className="text-xs font-bold text-slate-700">{preset.name}</div>
+                      <div className="flex gap-1.5 mt-2">
+                        <div 
+                          className="h-3 w-8 rounded-full border border-slate-300/40" 
+                          style={{ background: preset.cover || "linear-gradient(135deg, #1e1530, #3a225a)" }}
+                        />
+                        <div 
+                          className="h-3 w-3 rounded-full border border-slate-300/40" 
+                          style={{ backgroundColor: preset.bgColor }}
+                        />
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Avatar Customization */}
+              <div className="space-y-3 border-t border-slate-100 pt-4 sm:border-t-0 sm:pt-0">
+                <label className={labelClass}>Avatar / Profile Image</label>
+                <div className="flex items-center gap-3">
+                  <div className="w-14 h-14 rounded-2xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center shrink-0">
+                    {form.avatarUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={form.avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
+                    ) : (
+                      <span className="text-xs text-slate-400 font-semibold uppercase">Empty</span>
+                    )}
+                  </div>
+                  <div className="flex-1 space-y-1.5">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      id="avatar-upload"
+                      className="hidden"
+                      onChange={(e) => handleFileUpload(e, "avatarUrl")}
+                      disabled={uploading.avatarUrl}
+                    />
+                    <label
+                      htmlFor="avatar-upload"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 cursor-pointer shadow-sm active:scale-95 transition-all"
+                    >
+                      {uploading.avatarUrl ? "Uploading..." : "Upload Image"}
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => update("avatarUrl", "")}
+                      className="block text-[11px] font-bold text-rose-600 hover:text-rose-700 pl-1"
+                    >
+                      Remove avatar
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-slate-400 block mb-1">Or Avatar Image URL</label>
+                  <input
+                    type="text"
+                    className={inputClass}
+                    placeholder="https://example.com/avatar.png"
+                    value={form.avatarUrl}
+                    onChange={(e) => update("avatarUrl", e.target.value)}
+                  />
+                </div>
+              </div>
+
+              {/* Cover Customization */}
+              <div className="space-y-3 border-t border-slate-100 pt-4 sm:border-t-0 sm:pt-0">
+                <label className={labelClass}>Cover Banner Image</label>
+                <div className="flex items-center gap-3">
+                  <div className="h-14 w-24 rounded-xl border border-slate-200 bg-slate-50 overflow-hidden flex items-center justify-center shrink-0">
+                    {form.coverUrl ? (
+                      form.coverUrl.startsWith("linear-gradient") ? (
+                        <div className="w-full h-full" style={{ background: form.coverUrl }} />
+                      ) : (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={form.coverUrl} alt="Cover" className="w-full h-full object-cover" />
+                      )
+                    ) : (
+                      <span className="text-xs text-slate-400 font-semibold uppercase">Gradient</span>
+                    )}
+                  </div>
+                  <div className="flex-1 space-y-1.5">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      id="cover-upload"
+                      className="hidden"
+                      onChange={(e) => handleFileUpload(e, "coverUrl")}
+                      disabled={uploading.coverUrl}
+                    />
+                    <label
+                      htmlFor="cover-upload"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3.5 py-2 text-xs font-bold text-slate-700 cursor-pointer shadow-sm active:scale-95 transition-all"
+                    >
+                      {uploading.coverUrl ? "Uploading..." : "Upload Image"}
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => update("coverUrl", "")}
+                      className="block text-[11px] font-bold text-rose-600 hover:text-rose-700 pl-1"
+                    >
+                      Reset to default
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-slate-400 block mb-1">Or Cover Image URL / CSS Gradient</label>
+                  <input
+                    type="text"
+                    className={inputClass}
+                    placeholder="https://example.com/banner.png"
+                    value={form.coverUrl}
+                    onChange={(e) => update("coverUrl", e.target.value)}
+                  />
+                </div>
+              </div>
+
+              {/* Background Color & Image Customization */}
+              <div className="space-y-3 border-t border-slate-100 pt-4 sm:col-span-2">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">Page Background</h4>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <label className="text-[11px] font-bold text-slate-400 block">Background Color</label>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="color"
+                        className="h-10 w-14 cursor-pointer rounded-xl border border-slate-200 bg-white p-1"
+                        value={form.bgColor.startsWith("#") ? form.bgColor : "#FAF7F2"}
+                        onChange={(e) => update("bgColor", e.target.value)}
+                      />
+                      <input
+                        type="text"
+                        className={inputClass}
+                        placeholder="#FAF7F2"
+                        value={form.bgColor}
+                        onChange={(e) => update("bgColor", e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  
+                  <div className="space-y-2">
+                    <label className="text-[11px] font-bold text-slate-400 block">Background Image File</label>
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="file"
+                        accept="image/*"
+                        id="bg-upload"
+                        className="hidden"
+                        onChange={(e) => handleFileUpload(e, "bgUrl")}
+                        disabled={uploading.bgUrl}
+                      />
+                      <label
+                        htmlFor="bg-upload"
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3.5 py-2.5 text-xs font-bold text-slate-700 cursor-pointer shadow-sm active:scale-95 transition-all"
+                      >
+                        {uploading.bgUrl ? "Uploading..." : "Upload BG Image"}
+                      </label>
+                      {form.bgUrl && (
+                        <button
+                          type="button"
+                          onClick={() => update("bgUrl", "")}
+                          className="text-[11px] font-bold text-rose-600 hover:text-rose-700"
+                        >
+                          Remove image
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="sm:col-span-2 space-y-2">
+                    <label className="text-[11px] font-bold text-slate-400 block">Or Background Image URL</label>
+                    <input
+                      type="text"
+                      className={inputClass}
+                      placeholder="https://example.com/background.png"
+                      value={form.bgUrl}
+                      onChange={(e) => update("bgUrl", e.target.value)}
+                    />
+                  </div>
+                </div>
+              </div>
+
             </div>
           </div>
         )}

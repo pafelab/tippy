@@ -16,6 +16,10 @@ export function DonatePageClient({
     minAmount: number;
     currency: string;
     promptPayId: string | null;
+    avatarUrl?: string | null;
+    coverUrl?: string | null;
+    bgUrl?: string | null;
+    bgColor?: string | null;
   };
   donations: Array<{
     donorName: string;
@@ -59,38 +63,58 @@ export function DonatePageClient({
 
   const activeLayout = !isMounted ? "desktop" : isMobile ? "mobile" : "desktop";
 
-  if (activeLayout === "mobile") {
-    return (
-      <div className="dp dp-mobile">
-        <StreamerHero displayName={profile.displayName} slug={profile.slug} />
-        <StatsStrip raised={stats.raised} supporters={stats.supporters} avgTip={stats.avgTip} />
-        <div style={{ height: 6 }} />
-        {formPanel}
-        <div style={{ height: 18 }} />
-        <div style={{ margin: "0 16px" }}>
-          <SupportersFeed donations={donations} />
-        </div>
-        <div style={{ height: 14 }} />
-        <div style={{ margin: "0 16px" }}>
-          <FAQList />
-        </div>
-        <TrustBand />
-      </div>
-    );
-  }
+  const bgStyle = {
+    backgroundColor: profile.bgColor || "var(--bg)",
+    ...(profile.bgUrl ? {
+      backgroundImage: `url(${profile.bgUrl})`,
+      backgroundSize: "cover",
+      backgroundPosition: "center",
+      backgroundAttachment: "fixed",
+    } : {}),
+  } as React.CSSProperties;
 
   return (
-    <div className="dp dp-desktop">
-      <div className="left-col">
-        <StreamerHero displayName={profile.displayName} slug={profile.slug} />
-        <StatsStrip raised={stats.raised} supporters={stats.supporters} avgTip={stats.avgTip} />
-        <SupportersFeed donations={donations} />
-        <FAQList />
-      </div>
-      <div className="right-col">
-        {formPanel}
-        <TrustBand />
-      </div>
+    <div className="w-full min-h-screen" style={bgStyle}>
+      {activeLayout === "mobile" ? (
+        <div className="dp dp-mobile" style={{ background: "transparent" }}>
+          <StreamerHero 
+            displayName={profile.displayName} 
+            slug={profile.slug} 
+            avatarUrl={profile.avatarUrl} 
+            coverUrl={profile.coverUrl} 
+          />
+          <StatsStrip raised={stats.raised} supporters={stats.supporters} avgTip={stats.avgTip} />
+          <div style={{ height: 6 }} />
+          {formPanel}
+          <div style={{ height: 18 }} />
+          <div style={{ margin: "0 16px" }}>
+            <SupportersFeed donations={donations} />
+          </div>
+          <div style={{ height: 14 }} />
+          <div style={{ margin: "0 16px" }}>
+            <FAQList />
+          </div>
+          <TrustBand />
+        </div>
+      ) : (
+        <div className="dp dp-desktop" style={{ background: "transparent" }}>
+          <div className="left-col">
+            <StreamerHero 
+              displayName={profile.displayName} 
+              slug={profile.slug} 
+              avatarUrl={profile.avatarUrl} 
+              coverUrl={profile.coverUrl} 
+            />
+            <StatsStrip raised={stats.raised} supporters={stats.supporters} avgTip={stats.avgTip} />
+            <SupportersFeed donations={donations} />
+            <FAQList />
+          </div>
+          <div className="right-col">
+            {formPanel}
+            <TrustBand />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

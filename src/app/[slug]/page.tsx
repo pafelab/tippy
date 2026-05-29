@@ -14,6 +14,10 @@ export default async function DonatePage({ params }: { params: { slug: string } 
       currency: true,
       promptPayId: true,
       userId: true,
+      avatarUrl: true,
+      coverUrl: true,
+      bgUrl: true,
+      bgColor: true,
     },
   });
 

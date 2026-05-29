@@ -44,6 +44,12 @@ model StreamerProfile {
   streamlabsRefreshToken String?
   streamlabsConnectedAt  DateTime?
 
+  // Customization fields
+  avatarUrl String?
+  coverUrl  String?
+  bgUrl     String?
+  bgColor   String?  @default("#FAF7F2")
+
   updatedAt DateTime @updatedAt
 }
 

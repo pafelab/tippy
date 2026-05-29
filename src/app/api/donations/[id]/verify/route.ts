@@ -141,7 +141,13 @@ export async function POST(req: Request, { params }: { params: { id: string } })
         { status: 422 },
       );
     }
-    if (typeof result.amount === "number" && Math.abs(result.amount - donation.amount) > 0.005) {
+    if (typeof result.amount !== "number") {
+      return NextResponse.json(
+        { error: "Could not read the transfer amount from the slip" },
+        { status: 422 },
+      );
+    }
+    if (Math.abs(result.amount - donation.amount) > 0.005) {
       return NextResponse.json(
         { error: `Slip amount (${result.amount}) does not match donation (${donation.amount})` },
         { status: 422 },
@@ -153,12 +159,18 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     transRef = result.transRef;
   }
 
-  // Mark paid; the unique slipTransRef enforces one-slip-one-donation.
+  // Mark paid atomically: the `status: "pending"` guard ensures only one
+  // concurrent request wins (so the alert fires once), while the unique
+  // slipTransRef enforces one-slip-one-donation across donations.
   try {
-    await prisma.donation.update({
-      where: { id: donation.id },
+    const { count } = await prisma.donation.updateMany({
+      where: { id: donation.id, status: "pending" },
       data: { status: "paid", paidAt: new Date(), slipTransRef: transRef },
     });
+    if (count === 0) {
+      // Another request already confirmed this donation.
+      return NextResponse.json({ status: "paid", alreadyConfirmed: true });
+    }
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
       return NextResponse.json({ error: "This slip has already been used" }, { status: 409 });

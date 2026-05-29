@@ -54,9 +54,11 @@
   font-feature-settings: 'ss01', 'cv11', 'tnum';
   line-height: 1.45;
   width: 100%;
-  height: 100%;
-  overflow-y: auto;
-  overflow-x: hidden;
+  /* Let the window own vertical scrolling. overflow-x: clip prevents
+     horizontal bleed WITHOUT turning .dp into a scroll container — a scroll
+     container here (it's also a nested wrapper) breaks position: sticky on the
+     donation panel and can trap page scrolling so content stays unreachable. */
+  overflow-x: clip;
 }
 .dp :lang(th), .dp .th {
   font-family: 'IBM Plex Sans Thai', 'Sora', system-ui, sans-serif;
@@ -149,7 +151,7 @@
   grid-template-columns: auto 1fr;
   gap: 14px;
   padding: 0 20px 18px;
-  margin-top: -36px;
+  margin-top: -20px;
   align-items: end;
 }
 .avatar {
@@ -789,7 +791,24 @@
 .dp-desktop .hero-name { padding-bottom: 6px; }
 .dp-desktop .hero-displayname { font-size: 26px; }
 .dp-desktop .left-col { display: flex; flex-direction: column; gap: 20px; }
-.dp-desktop .right-col { display: flex; flex-direction: column; gap: 16px; position: sticky; top: 24px; }
+.dp-desktop .right-col {
+  display: flex; flex-direction: column; gap: 16px;
+  position: sticky; top: 24px;
+  align-self: start;
+  /* Cap the sticky panel to the viewport so a tall form (pay button + trust
+     strip, or the QR step) is never clipped/unreachable behind the top pin.
+     It only scrolls internally when it can't otherwise fit. */
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  /* Breathing room so the card's drop shadow and input focus rings aren't
+     clipped by the scroll box; negative margin keeps the grid position. */
+  margin: -10px -14px; padding: 10px 14px;
+  scrollbar-width: thin;
+}
+.dp-desktop .right-col::-webkit-scrollbar { width: 8px; }
+.dp-desktop .right-col::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 8px; }
+.dp-desktop .right-col::-webkit-scrollbar-track { background: transparent; }
 
 /* scrollbar */
 .dp::-webkit-scrollbar { width: 8px; height: 8px; }

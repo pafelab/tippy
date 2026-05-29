@@ -68,6 +68,10 @@ export default async function SettingsPage({
           promptPayName: profile.promptPayName ?? "",
           slipOkBranchId: profile.slipOkBranchId ?? "",
           hasSlipOkApiKey: Boolean(profile.slipOkApiKey),
+          avatarUrl: profile.avatarUrl ?? "",
+          coverUrl: profile.coverUrl ?? "",
+          bgUrl: profile.bgUrl ?? "",
+          bgColor: profile.bgColor ?? "#FAF7F2",
         }}
         streamlabsConnected={Boolean(profile.streamlabsConnectedAt)}
       />

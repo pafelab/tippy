@@ -5,6 +5,41 @@ import { Icon, StepRail, TrustStrip } from "./components";
 
 type Step = "form" | "pay" | "done";
 
+function convertToWebP(file: File): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = (event) => {
+      const img = new Image();
+      img.src = event.target?.result as string;
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          reject(new Error("Could not get canvas context"));
+          return;
+        }
+        ctx.drawImage(img, 0, 0);
+        canvas.toBlob(
+          (blob) => {
+            if (blob) {
+              resolve(blob);
+            } else {
+              reject(new Error("Canvas conversion failed"));
+            }
+          },
+          "image/webp",
+          0.85
+        );
+      };
+      img.onerror = (err) => reject(err);
+    };
+    reader.onerror = (err) => reject(err);
+  });
+}
+
 interface PendingDonation {
   donationId: string;
   amount: number;
@@ -141,7 +176,7 @@ export function DonateForm({
       {step === "done" && (
         <DoneStep
           name={donorName}
-          amount={amount}
+          amount={pending?.amount ?? amount}
           currency={currency}
           displayName={displayName}
           onReset={resetForm}
@@ -327,6 +362,29 @@ function PayStep({
   const [seconds, setSeconds] = useState(599);
   const [copied, setCopied] = useState(false);
 
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) {
+      setSlip(null);
+      return;
+    }
+
+    if (file.type.startsWith("image/")) {
+      try {
+        const webpBlob = await convertToWebP(file);
+        const originalName = file.name;
+        const nameWithoutExt = originalName.substring(0, originalName.lastIndexOf(".")) || originalName;
+        const newFile = new File([webpBlob], `${nameWithoutExt}.webp`, { type: "image/webp" });
+        setSlip(newFile);
+      } catch (err) {
+        console.warn("Could not convert slip to WebP:", err);
+        setSlip(file);
+      }
+    } else {
+      setSlip(file);
+    }
+  };
+
   useEffect(() => {
     const id = setInterval(() => setSeconds((s) => Math.max(0, s - 1)), 1000);
     return () => clearInterval(id);
@@ -441,7 +499,7 @@ function PayStep({
               <input
                 type="file"
                 accept="image/*"
-                onChange={(e) => setSlip(e.target.files?.[0] ?? null)}
+                onChange={handleFileChange}
                 style={{ display: "none" }}
                 id="slip-upload"
               />

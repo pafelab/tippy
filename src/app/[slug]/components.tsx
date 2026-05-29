@@ -5,9 +5,13 @@ import { useState } from "react";
 export function StreamerHero({
   displayName,
   slug,
+  avatarUrl,
+  coverUrl,
 }: {
   displayName: string;
   slug: string;
+  avatarUrl?: string | null;
+  coverUrl?: string | null;
 }) {
   const initials = displayName.slice(0, 2);
   const handle = `@${slug}`;
@@ -15,9 +19,15 @@ export function StreamerHero({
   const liveFor = "2h 18m";
   const viewers = 2381;
 
+  const coverStyle = coverUrl
+    ? (coverUrl.startsWith("linear-gradient") || coverUrl.startsWith("radial-gradient")
+      ? { background: coverUrl }
+      : { backgroundImage: `url(${coverUrl})`, backgroundSize: "cover", backgroundPosition: "center" })
+    : {};
+
   return (
     <div className="hero">
-      <div className="hero-banner">
+      <div className="hero-banner" style={coverStyle}>
         <div className="hero-live">Live</div>
         <div className="hero-viewers">
           <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
@@ -28,8 +38,13 @@ export function StreamerHero({
         </div>
       </div>
       <div className="hero-body">
-        <div className="avatar">
-          <span className="th">{initials}</span>
+        <div className="avatar" style={avatarUrl ? { background: "none" } : {}}>
+          {avatarUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={avatarUrl} alt={displayName} style={{ width: "100%", height: "100%", objectFit: "cover", borderRadius: "20px" }} />
+          ) : (
+            <span className="th">{initials}</span>
+          )}
           <div className="avatar-verified" title="Verified streamer">
             <Icon name="check-bold" size={12} />
           </div>

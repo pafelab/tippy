@@ -106,7 +106,8 @@ export async function sendDonation(params: {
   identifier?: string;
 }): Promise<SendDonationResult> {
   // Streamlabs requires name 2-25 chars and message <= 255 chars.
-  const name = (params.donorName || "Anonymous").slice(0, 25).padEnd(2, " ").trimEnd() || "Anon";
+  const trimmed = (params.donorName || "Anonymous").slice(0, 25).trim() || "Anon";
+  const name = trimmed.length < 2 ? trimmed.padEnd(2, "_") : trimmed;
   const fields = {
     name,
     identifier: params.identifier ?? `tippy-${name}`,

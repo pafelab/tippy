@@ -18,6 +18,10 @@ const schema = z.object({
   slipOkBranchId: z.string().trim().max(50).optional().default(""),
   // Only update the API key when a non-empty value is supplied (avoid clobbering).
   slipOkApiKey: z.string().trim().optional().default(""),
+  avatarUrl: z.string().trim().max(1000).optional().default(""),
+  coverUrl: z.string().trim().max(1000).optional().default(""),
+  bgUrl: z.string().trim().max(1000).optional().default(""),
+  bgColor: z.string().trim().max(50).optional().default("#FAF7F2"),
 });
 
 export async function POST(req: Request) {
@@ -48,6 +52,10 @@ export async function POST(req: Request) {
       promptPayName: data.promptPayName || null,
       slipOkBranchId: data.slipOkBranchId || null,
       ...(data.slipOkApiKey ? { slipOkApiKey: encrypt(data.slipOkApiKey) } : {}),
+      avatarUrl: data.avatarUrl || null,
+      coverUrl: data.coverUrl || null,
+      bgUrl: data.bgUrl || null,
+      bgColor: data.bgColor || null,
     },
   });
 

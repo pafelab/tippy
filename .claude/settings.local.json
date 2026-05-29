@@ -21,7 +21,15 @@
       "WebFetch(domain:github.com)",
       "WebFetch(domain:raw.githubusercontent.com)",
       "Bash(node ./node_modules/typescript/bin/tsc --noEmit -p tsconfig.json)",
-      "Bash(curl *)"
+      "Bash(curl *)",
+      "PowerShell(npx tsc --noEmit -p tsconfig.json 2>&1 | Select-Object -First 40)",
+      "PowerShell(Test-Path *)",
+      "PowerShell(Get-Command *)",
+      "PowerShell(bun install *)",
+      "PowerShell(bun run *)",
+      "PowerShell($ErrorActionPreference='SilentlyContinue'; $ok=$false; for\\($i=0;$i -lt 20;$i++\\){ try { $r=Invoke-WebRequest -Uri http://localhost:3000/ -UseBasicParsing -TimeoutSec 3; if\\($r.StatusCode -eq 200\\){ \"HOME: $\\($r.StatusCode\\)\"; $ok=$true; break } } catch {} ; Start-Sleep -Milliseconds 500 }; if\\(-not $ok\\){ \"home not ready yet\" }; try { $n=Invoke-WebRequest -Uri http://localhost:3000/nonexistent-xyz -UseBasicParsing -TimeoutSec 3 } catch { $n=$_.Exception.Response }; if\\($n\\){ \"404 PAGE: $\\([int]$n.StatusCode\\)\" })",
+      "PowerShell($ErrorActionPreference='SilentlyContinue'; $home500=$null; for\\($i=0;$i -lt 30;$i++\\){ try { $r=Invoke-WebRequest -Uri http://localhost:3100/ -UseBasicParsing -TimeoutSec 3; \"HOME: $\\($r.StatusCode\\)\"; break } catch { Start-Sleep -Milliseconds 500 } }; try { $n=Invoke-WebRequest -Uri http://localhost:3100/nonexistent-xyz -UseBasicParsing -TimeoutSec 3 } catch { $n=$_.Exception.Response }; if\\($n\\){ \"NOTFOUND ROUTE: $\\([int]$n.StatusCode\\)\" }; try { $l=Invoke-WebRequest -Uri http://localhost:3100/login -UseBasicParsing -TimeoutSec 3; \"LOGIN: $\\($l.StatusCode\\)\" } catch { \"LOGIN err: $\\($_.Exception.Message\\)\" })",
+      "Bash(git diff *)"
     ]
   }
 }
