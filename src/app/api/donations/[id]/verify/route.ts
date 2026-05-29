@@ -141,7 +141,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
         { status: 422 },
       );
     }
-    if (typeof result.amount === "number" && Math.round(result.amount) !== donation.amount) {
+    if (typeof result.amount === "number" && Math.abs(result.amount - donation.amount) > 0.005) {
       return NextResponse.json(
         { error: `Slip amount (${result.amount}) does not match donation (${donation.amount})` },
         { status: 422 },
