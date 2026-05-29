@@ -574,16 +574,7 @@ export function SettingsForm({
                     </button>
                   </div>
                 </div>
-                <div>
-                  <label className="text-[11px] font-bold text-slate-400 block mb-1">Or Avatar Image URL</label>
-                  <input
-                    type="text"
-                    className={inputClass}
-                    placeholder="https://example.com/avatar.png"
-                    value={form.avatarUrl}
-                    onChange={(e) => update("avatarUrl", e.target.value)}
-                  />
-                </div>
+
               </div>
 
               {/* Cover Customization */}
@@ -626,16 +617,7 @@ export function SettingsForm({
                     </button>
                   </div>
                 </div>
-                <div>
-                  <label className="text-[11px] font-bold text-slate-400 block mb-1">Or Cover Image URL / CSS Gradient</label>
-                  <input
-                    type="text"
-                    className={inputClass}
-                    placeholder="https://example.com/banner.png"
-                    value={form.coverUrl}
-                    onChange={(e) => update("coverUrl", e.target.value)}
-                  />
-                </div>
+
               </div>
 
               {/* Background Color & Image Customization */}
@@ -690,16 +672,7 @@ export function SettingsForm({
                     </div>
                   </div>
 
-                  <div className="sm:col-span-2 space-y-2">
-                    <label className="text-[11px] font-bold text-slate-400 block">Or Background Image URL</label>
-                    <input
-                      type="text"
-                      className={inputClass}
-                      placeholder="https://example.com/background.png"
-                      value={form.bgUrl}
-                      onChange={(e) => update("bgUrl", e.target.value)}
-                    />
-                  </div>
+
                 </div>
               </div>
 
