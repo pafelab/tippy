@@ -3,7 +3,7 @@
 // Firing an alert: sendDonation() POSTs to /donations, which logs the donation in
 // Streamlabs AND triggers the on-stream alert. Tokens are refreshed on 401.
 
-const BASE = "https://streamlabs.com/api/v1.0";
+const BASE = "https://streamlabs.com/api/v2.0";
 const SCOPE = "donations.create";
 
 export interface StreamlabsTokens {
@@ -79,11 +79,15 @@ async function postDonation(
   accessToken: string,
   fields: { name: string; identifier: string; amount: number; currency: string; message: string },
 ): Promise<Response> {
+  // v2.0 authenticates via the Authorization header; passing access_token in the
+  // body silently redirects to a login page (HTTP 200 HTML), so the alert never fires.
   return fetch(`${BASE}/donations`, {
     method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      Authorization: `Bearer ${accessToken}`,
+    },
     body: new URLSearchParams({
-      access_token: accessToken,
       name: fields.name,
       identifier: fields.identifier,
       amount: String(fields.amount),

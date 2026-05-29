@@ -23,16 +23,34 @@ function receiverMatches(
 ): boolean {
   const wantName = normalize(promptPayName);
   const gotName = normalize(receiverName);
-  const nameOk = Boolean(wantName && gotName && (gotName.includes(wantName) || wantName.includes(gotName)));
 
+  // 1. Try name match
+  const nameOk = Boolean(wantName && gotName && (gotName.includes(wantName) || wantName.includes(gotName)));
+  if (nameOk) return true;
+
+  // 2. Try account/promptPayId match (last 4 digits)
   const idDigits = (promptPayId ?? "").replace(/\D/g, "");
   const last4 = idDigits.slice(-4);
   const acctDigits = (receiverAccount ?? "").replace(/\D/g, "");
   const acctOk = Boolean(last4.length === 4 && acctDigits.includes(last4));
+  if (acctOk) return true;
 
-  const haveSomethingToCompare = Boolean(wantName) || Boolean(last4 && acctDigits);
-  if (!haveSomethingToCompare) return true;
-  return nameOk || acctOk;
+  // 3. Check if names are comparable (i.e. share character scripts)
+  if (wantName && gotName) {
+    const hasThai = (s: string) => /[\u0e00-\u0e7f]/.test(s);
+    const hasLatin = (s: string) => /[a-z]/i.test(s);
+
+    const isComparable =
+      (hasThai(wantName) && hasThai(gotName)) ||
+      (hasLatin(wantName) && hasLatin(gotName));
+
+    if (isComparable) {
+      return false; // Names are in the same script but do not match
+    }
+  }
+
+  // 4. Fall through to true if we don't have enough comparable info to reject
+  return true;
 }
 
 async function triggerStreamlabs(

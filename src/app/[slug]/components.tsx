@@ -150,7 +150,7 @@ export function SupportersFeed({
               <div className="feed-meta">
                 <div className="feed-name">
                   <span>{s.donorName || "Anonymous"}</span>
-                  <span className="time">· {formatTimeAgo(s.createdAt)} ago</span>
+                  <span className="time" suppressHydrationWarning>· {formatTimeAgo(s.createdAt)} ago</span>
                 </div>
                 {s.message && <div className="feed-msg th">{s.message}</div>}
               </div>
