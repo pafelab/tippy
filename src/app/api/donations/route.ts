@@ -10,6 +10,32 @@ const schema = z.object({
   message: z.string().max(255).optional().default(""),
 });
 
+async function getUniqueAmountWithOffset(userId: string, baseAmount: number): Promise<number> {
+  const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000);
+  const activePending = await prisma.donation.findMany({
+    where: {
+      userId,
+      status: "pending",
+      createdAt: { gte: tenMinutesAgo },
+      amount: {
+        gte: baseAmount,
+        lt: baseAmount + 1,
+      },
+    },
+    select: { amount: true },
+  });
+
+  const usedOffsets = new Set(activePending.map(d => Math.round((d.amount - baseAmount) * 100)));
+
+  for (let offset = 1; offset <= 99; offset++) {
+    if (!usedOffsets.has(offset)) {
+      return baseAmount + (offset / 100);
+    }
+  }
+
+  return baseAmount + (Math.floor(Math.random() * 99 + 1) / 100);
+}
+
 export async function POST(req: Request) {
   let json: unknown;
   try {
@@ -38,11 +64,13 @@ export async function POST(req: Request) {
     );
   }
 
+  const expectedAmount = await getUniqueAmountWithOffset(profile.userId, amount);
+
   const donation = await prisma.donation.create({
     data: {
       userId: profile.userId,
       donorName,
-      amount,
+      amount: expectedAmount,
       message,
       status: "pending",
     },
@@ -50,14 +78,14 @@ export async function POST(req: Request) {
 
   let qrDataUrl: string;
   try {
-    qrDataUrl = await promptPayQrDataUrl(profile.promptPayId, amount);
+    qrDataUrl = await promptPayQrDataUrl(profile.promptPayId, expectedAmount);
   } catch (err) {
     return NextResponse.json({ error: `Failed to generate QR: ${String(err)}` }, { status: 500 });
   }
 
   return NextResponse.json({
     donationId: donation.id,
-    amount,
+    amount: expectedAmount,
     currency: profile.currency,
     qrDataUrl,
   });

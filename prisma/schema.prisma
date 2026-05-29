@@ -53,7 +53,7 @@ model Donation {
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   donorName String
-  amount    Int      // THB, whole baht
+  amount    Float    // THB, including satang offsets for matching
   message   String   @default("")
   status    String   @default("pending") // pending | paid | failed
 

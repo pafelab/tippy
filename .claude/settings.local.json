@@ -7,7 +7,21 @@
       "Bash(echo \"npm: $\\(npm -v 2>/dev/null || echo MISSING\\)\")",
       "Bash(git --version)",
       "Bash(echo \"git: $\\(git --version 2>/dev/null || echo MISSING\\)\")",
-      "Bash(psql --version)"
+      "Bash(psql --version)",
+      "Bash(node -e ' *)",
+      "Bash(node _diag_streamlabs.mjs)",
+      "WebFetch(domain:dev.streamlabs.com)",
+      "Bash(node _diag_send.mjs)",
+      "Bash(node _diag_send.mjs --fire)",
+      "Bash(rm -f _diag_send.mjs)",
+      "Bash(npx tsc *)",
+      "Bash(echo \"exit: $?\")",
+      "WebFetch(domain:apiportal.kasikornbank.com)",
+      "WebSearch",
+      "WebFetch(domain:github.com)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "Bash(node ./node_modules/typescript/bin/tsc --noEmit -p tsconfig.json)",
+      "Bash(curl *)"
     ]
   }
 }

@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>tipme — PromptPay Tipping Platform · System Design</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,900;1,9..144,500&family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F4F0E6;
+    --paper-2:#FBF8F0;
+    --ink:#1A1916;
+    --ink-soft:#5A554B;
+    --line:#D9D1BE;
+    --primary:#1530C4;       /* cobalt */
+    --primary-soft:#E5E8FA;
+    --green:#1C7C54;
+    --green-soft:#DDEEE3;
+    --amber:#B65F12;
+    --amber-soft:#F4E6CF;
+    --red:#B3261E;
+    --shadow:0 1px 0 rgba(26,25,22,.04), 0 18px 40px -28px rgba(26,25,22,.45);
+    --display:"Fraunces", Georgia, serif;
+    --body:"Hanken Grotesk", system-ui, sans-serif;
+    --mono:"JetBrains Mono", ui-monospace, monospace;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:var(--body); font-size:17px; line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+    background-image:
+      linear-gradient(rgba(21,48,196,.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(21,48,196,.035) 1px, transparent 1px);
+    background-size:26px 26px;
+    background-position:center top;
+  }
+  .wrap{max-width:920px; margin:0 auto; padding:0 22px;}
+
+  /* Header */
+  header.hero{
+    padding:74px 0 40px; border-bottom:2px solid var(--ink);
+    position:relative;
+  }
+  .eyebrow{
+    font-family:var(--mono); font-size:12px; letter-spacing:.22em;
+    text-transform:uppercase; color:var(--primary); font-weight:500;
+  }
+  h1{
+    font-family:var(--display); font-weight:900; font-size:clamp(40px,8vw,82px);
+    line-height:.96; letter-spacing:-.02em; margin:.18em 0 .12em;
+  }
+  h1 em{font-style:italic; font-weight:500; color:var(--primary);}
+  .sub{font-size:clamp(17px,2.6vw,21px); color:var(--ink-soft); max-width:60ch;}
+  .meta{
+    margin-top:26px; display:flex; gap:10px 26px; flex-wrap:wrap;
+    font-family:var(--mono); font-size:12.5px; color:var(--ink-soft);
+  }
+  .meta b{color:var(--ink); font-weight:700;}
+
+  /* sections */
+  section{padding:52px 0; border-bottom:1px solid var(--line);}
+  .knum{
+    font-family:var(--mono); font-size:12px; color:var(--primary);
+    letter-spacing:.18em; text-transform:uppercase; font-weight:500;
+  }
+  h2{
+    font-family:var(--display); font-weight:600; font-size:clamp(27px,4.6vw,40px);
+    line-height:1.06; letter-spacing:-.015em; margin:.18em 0 .55em;
+  }
+  h3{font-family:var(--display); font-weight:600; font-size:22px; margin:30px 0 8px; letter-spacing:-.01em;}
+  p{margin:0 0 16px;} 
+  a{color:var(--primary);}
+  strong{font-weight:700;}
+
+  .lead{font-size:19px;}
+  .callout{
+    border:1.5px solid var(--ink); background:var(--paper-2);
+    border-radius:14px; padding:20px 22px; margin:22px 0; box-shadow:var(--shadow);
+  }
+  .callout.warn{border-color:var(--amber); background:var(--amber-soft);}
+  .callout .tag{
+    font-family:var(--mono); font-size:11px; letter-spacing:.18em; text-transform:uppercase;
+    font-weight:700; display:inline-block; margin-bottom:6px;
+  }
+  .callout.warn .tag{color:var(--amber);}
+
+  ul.clean{list-style:none; padding:0; margin:16px 0;}
+  ul.clean li{padding-left:26px; position:relative; margin-bottom:10px;}
+  ul.clean li::before{
+    content:"→"; position:absolute; left:0; top:0; color:var(--primary); font-weight:700;
+  }
+
+  /* cards / grid */
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:18px; margin:24px 0;}
+  @media(max-width:680px){.grid2{grid-template-columns:1fr;}}
+  .card{
+    background:var(--paper-2); border:1px solid var(--line); border-radius:14px;
+    padding:22px; box-shadow:var(--shadow);
+  }
+  .card h4{margin:0 0 4px; font-family:var(--display); font-size:20px; font-weight:600;}
+  .pill{
+    display:inline-block; font-family:var(--mono); font-size:10.5px; font-weight:700;
+    letter-spacing:.1em; text-transform:uppercase; padding:3px 9px; border-radius:999px;
+    margin-bottom:12px;
+  }
+  .pill.rec{background:var(--green-soft); color:var(--green);}
+  .pill.solo{background:var(--primary-soft); color:var(--primary);}
+  .pill.alt{background:var(--amber-soft); color:var(--amber);}
+
+  /* code */
+  pre{
+    background:#15140F; color:#EDE7D6; border-radius:12px; padding:20px 20px;
+    overflow:auto; font-family:var(--mono); font-size:13.5px; line-height:1.6;
+    margin:18px 0; border:1px solid #000;
+  }
+  pre .c{color:#8C8674;}      /* comment */
+  pre .k{color:#7FA7FF;}      /* keyword */
+  pre .s{color:#C7E59A;}      /* string */
+  pre .f{color:#F0B36B;}      /* fn/num */
+  code.inl{
+    font-family:var(--mono); font-size:.86em; background:var(--primary-soft);
+    color:var(--primary); padding:1px 6px; border-radius:6px;
+  }
+
+  /* tables */
+  table{width:100%; border-collapse:collapse; margin:20px 0; font-size:14.5px;}
+  th,td{text-align:left; padding:11px 12px; border-bottom:1px solid var(--line); vertical-align:top;}
+  th{font-family:var(--mono); font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-soft); border-bottom:2px solid var(--ink);}
+  td code{font-family:var(--mono); font-size:13px; color:var(--primary);}
+  .yes{color:var(--green); font-weight:700;}
+  .no{color:var(--red); font-weight:700;}
+
+  /* sequence flow */
+  .flow{counter-reset:step; margin:22px 0; border-left:2px solid var(--line); padding-left:0;}
+  .step{position:relative; padding:14px 0 14px 58px; border-bottom:1px dashed var(--line);}
+  .step:last-child{border-bottom:none;}
+  .step::before{
+    counter-increment:step; content:counter(step);
+    position:absolute; left:-17px; top:14px; width:32px; height:32px;
+    background:var(--ink); color:var(--paper); border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--mono); font-size:13px; font-weight:700;
+  }
+  .lane{
+    font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase;
+    font-weight:700; color:var(--primary); display:block; margin-bottom:2px;
+  }
+  .lane.bank{color:var(--green);}
+  .lane.user{color:var(--amber);}
+
+  /* svg diagram container */
+  .diagram{background:var(--paper-2); border:1px solid var(--line); border-radius:14px; padding:18px; margin:24px 0; box-shadow:var(--shadow); overflow-x:auto;}
+  .diagram svg{display:block; min-width:560px; width:100%; height:auto;}
+
+  footer{padding:48px 0 80px; color:var(--ink-soft); font-size:14px;}
+  .toc{font-family:var(--mono); font-size:13px; columns:2; column-gap:30px; margin-top:8px;}
+  @media(max-width:560px){.toc{columns:1;}}
+  .toc a{display:block; padding:3px 0; color:var(--ink); text-decoration:none; border-bottom:1px solid transparent;}
+  .toc a:hover{border-bottom-color:var(--primary); color:var(--primary);}
+  .kbd{font-family:var(--mono); font-size:12px; border:1px solid var(--line); border-bottom-width:2px; border-radius:6px; padding:1px 7px; background:var(--paper-2);}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow">System Design · Working Principles · v1</span>
+    <h1>tipme<br><em>PromptPay tipping</em> with auto‑verified payments</h1>
+    <p class="sub">A full creator‑tipping platform — login, creator profiles, choose‑amount‑and‑message — built on PromptPay QR, where the backend confirms each payment <strong>automatically</strong> instead of trusting an "I&nbsp;paid" button.</p>
+    <div class="meta">
+      <span><b>Scope</b> &nbsp;Architecture &amp; logic, not a built app</span>
+      <span><b>Region</b> &nbsp;Thailand / THB</span>
+      <span><b>Rail</b> &nbsp;PromptPay (EMVCo Thai QR)</span>
+    </div>
+    <nav class="toc">
+      <a href="#core">01 · The core problem</a>
+      <a href="#arch">02 · Architecture</a>
+      <a href="#qr">03 · Generating the QR</a>
+      <a href="#verify">04 · Auto‑verification</a>
+      <a href="#flow">05 · Payment flows</a>
+      <a href="#match">06 · Matching &amp; reconciliation</a>
+      <a href="#data">07 · Data model</a>
+      <a href="#api">08 · API surface</a>
+      <a href="#realtime">09 · "Paid!" in real time</a>
+      <a href="#security">10 · Security &amp; fraud</a>
+      <a href="#stack">11 · Stack &amp; roadmap</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- 01 -->
+<section id="core">
+  <span class="knum">01 — The core problem</span>
+  <h2>A QR you generate cannot confirm itself</h2>
+  <p class="lead">PromptPay is a bank‑to‑bank transfer rail run by the Bank of Thailand / ITMX. When you render a PromptPay QR for a creator, you are simply encoding <em>"send money to this proxy ID"</em>. Nothing about that QR phones home. The money lands in the creator's bank account, and your server never hears about it.</p>
+  <div class="callout warn">
+    <span class="tag">The trap</span>
+    <p style="margin:0">An "I've paid ✔" button on the client is <strong>unverifiable</strong>. Anyone can press it without paying. To know a tip is real, the backend must learn about the transfer from an authoritative source — either a <strong>payment gateway</strong> that owns the QR, or a <strong>slip‑verification service</strong> that queries the bank network. There is no fourth option that is both automatic and self‑hosted on a bare PromptPay number.</p>
+  </div>
+  <p>So every design decision below flows from one question: <strong>how does the server find out that a specific tip was paid, without a human checking a bank app?</strong></p>
+</section>
+
+<!-- 02 -->
+<section id="arch">
+  <span class="knum">02 — Architecture</span>
+  <h2>The shape of the system</h2>
+  <p>Five layers. The only part that changes between the two verification strategies is the <strong>Payment layer</strong> on the right.</p>
+
+  <div class="diagram">
+    <svg viewBox="0 0 760 360" xmlns="http://www.w3.org/2000/svg" font-family="JetBrains Mono, monospace">
+      <defs>
+        <marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+          <path d="M0,0 L9,4.5 L0,9 z" fill="#1A1916"/>
+        </marker>
+      </defs>
+      <!-- boxes -->
+      <g font-size="13">
+        <!-- client -->
+        <rect x="20" y="130" width="150" height="90" rx="12" fill="#FBF8F0" stroke="#1A1916" stroke-width="1.5"/>
+        <text x="95" y="160" text-anchor="middle" font-weight="700">Web client</text>
+        <text x="95" y="180" text-anchor="middle" fill="#5A554B" font-size="11">profiles · tip UI</text>
+        <text x="95" y="196" text-anchor="middle" fill="#5A554B" font-size="11">renders QR</text>
+        <text x="95" y="212" text-anchor="middle" fill="#5A554B" font-size="11">polls status</text>
+        <!-- api -->
+        <rect x="235" y="40" width="160" height="90" rx="12" fill="#E5E8FA" stroke="#1530C4" stroke-width="1.5"/>
+        <text x="315" y="70" text-anchor="middle" font-weight="700" fill="#1530C4">API / backend</text>
+        <text x="315" y="90" text-anchor="middle" fill="#5A554B" font-size="11">auth · tips</text>
+        <text x="315" y="106" text-anchor="middle" fill="#5A554B" font-size="11">webhook receiver</text>
+        <!-- db -->
+        <rect x="235" y="225" width="160" height="80" rx="12" fill="#FBF8F0" stroke="#1A1916" stroke-width="1.5"/>
+        <text x="315" y="255" text-anchor="middle" font-weight="700">Database</text>
+        <text x="315" y="275" text-anchor="middle" fill="#5A554B" font-size="11">users · creators</text>
+        <text x="315" y="291" text-anchor="middle" fill="#5A554B" font-size="11">tips · events</text>
+        <!-- payment layer -->
+        <rect x="460" y="40" width="170" height="90" rx="12" fill="#DDEEE3" stroke="#1C7C54" stroke-width="1.5"/>
+        <text x="545" y="66" text-anchor="middle" font-weight="700" fill="#1C7C54">Payment layer</text>
+        <text x="545" y="86" text-anchor="middle" fill="#5A554B" font-size="11">Gateway (webhook)</text>
+        <text x="545" y="101" text-anchor="middle" fill="#5A554B" font-size="11">— or —</text>
+        <text x="545" y="116" text-anchor="middle" fill="#5A554B" font-size="11">Slip‑verify API</text>
+        <!-- bank -->
+        <rect x="460" y="225" width="170" height="80" rx="12" fill="#FBF8F0" stroke="#1A1916" stroke-width="1.5"/>
+        <text x="545" y="255" text-anchor="middle" font-weight="700">PromptPay / banks</text>
+        <text x="545" y="275" text-anchor="middle" fill="#5A554B" font-size="11">BoT · ITMX</text>
+        <text x="545" y="291" text-anchor="middle" fill="#5A554B" font-size="11">payer's bank app</text>
+      </g>
+      <!-- arrows -->
+      <g stroke="#1A1916" stroke-width="1.5" fill="none">
+        <path d="M170,160 L233,95" marker-end="url(#ar)"/>
+        <path d="M315,132 L315,223" marker-end="url(#ar)"/>
+        <path d="M397,85 L458,85" marker-end="url(#ar)"/>
+        <path d="M545,132 L545,223" marker-end="url(#ar)" stroke-dasharray="4 4"/>
+        <path d="M458,265 L397,265" marker-end="url(#ar)" stroke-dasharray="4 4"/>
+      </g>
+      <g font-size="10.5" fill="#5A554B">
+        <text x="120" y="120">HTTPS</text>
+        <text x="408" y="78">create / webhook</text>
+        <text x="430" y="258">confirms</text>
+      </g>
+    </svg>
+  </div>
+
+  <ul class="clean">
+    <li><strong>Web client</strong> — accounts, public creator pages, the tip composer (amount + message), renders the QR, and listens for "paid".</li>
+    <li><strong>API / backend</strong> — the only component allowed to mark a tip <code class="inl">PAID</code>. Owns auth, tip lifecycle, and the webhook endpoint.</li>
+    <li><strong>Database</strong> — users, creator profiles, tips/payment intents, and a raw <code class="inl">webhook_events</code> log for idempotency &amp; audit.</li>
+    <li><strong>Payment layer</strong> — the swappable bit: a PSP gateway that pushes webhooks, <em>or</em> a slip‑verification API. This is what makes "auto" possible.</li>
+    <li><strong>PromptPay / banks</strong> — the settlement rail. We never integrate it directly; we go through the payment layer.</li>
+  </ul>
+</section>
+
+<!-- 03 -->
+<section id="qr">
+  <span class="knum">03 — Generating the QR</span>
+  <h2>The PromptPay payload (EMVCo)</h2>
+  <p>Thai QR follows the <strong>EMVCo</strong> tag‑length‑value format. Each field is <code class="inl">ID&nbsp;+&nbsp;2‑digit&nbsp;length&nbsp;+&nbsp;value</code>, ending with a CRC‑16 checksum. A "dynamic" QR (amount baked in) sets the point‑of‑initiation to <code class="inl">12</code>; a reusable "static" one uses <code class="inl">11</code>.</p>
+
+  <pre><span class="c">// Build a PromptPay payload for a phone or national ID, optionally with an amount.</span>
+<span class="k">const</span> f = (id, v) =&gt; id + <span class="k">String</span>(v.length).padStart(<span class="f">2</span>, <span class="s">"0"</span>) + v;
+
+<span class="k">function</span> <span class="f">crc16</span>(data) {
+  <span class="k">let</span> crc = <span class="f">0xFFFF</span>;
+  <span class="k">for</span> (<span class="k">const</span> ch <span class="k">of</span> data) {
+    crc ^= ch.charCodeAt(<span class="f">0</span>) &lt;&lt; <span class="f">8</span>;
+    <span class="k">for</span> (<span class="k">let</span> i = <span class="f">0</span>; i &lt; <span class="f">8</span>; i++)
+      crc = (crc &amp; <span class="f">0x8000</span>) ? ((crc &lt;&lt; <span class="f">1</span>) ^ <span class="f">0x1021</span>) &amp; <span class="f">0xFFFF</span> : (crc &lt;&lt; <span class="f">1</span>) &amp; <span class="f">0xFFFF</span>;
+  }
+  <span class="k">return</span> crc.toString(<span class="f">16</span>).toUpperCase().padStart(<span class="f">4</span>, <span class="s">"0"</span>);
+}
+
+<span class="k">function</span> <span class="f">promptPayPayload</span>(proxyId, amount) {
+  <span class="k">const</span> id = proxyId.replace(<span class="s">/[^0-9]/g</span>, <span class="s">""</span>);
+  <span class="k">const</span> target = id.length &gt;= <span class="f">13</span>
+    ? f(<span class="s">"02"</span>, id)                                   <span class="c">// national ID / tax ID</span>
+    : f(<span class="s">"01"</span>, (<span class="s">"0000000000000"</span> + (<span class="s">"66"</span> + id.replace(<span class="s">/^0/</span>, <span class="s">""</span>))).slice(-<span class="f">13</span>)); <span class="c">// mobile</span>
+  <span class="k">const</span> merchant = f(<span class="s">"29"</span>, f(<span class="s">"00"</span>, <span class="s">"A000000677010111"</span>) + target);
+  <span class="k">let</span> p = f(<span class="s">"00"</span>, <span class="s">"01"</span>) + f(<span class="s">"01"</span>, amount ? <span class="s">"12"</span> : <span class="s">"11"</span>) + merchant + f(<span class="s">"53"</span>, <span class="s">"764"</span>);
+  <span class="k">if</span> (amount) p += f(<span class="s">"54"</span>, <span class="k">Number</span>(amount).toFixed(<span class="f">2</span>));
+  p += f(<span class="s">"58"</span>, <span class="s">"TH"</span>) + <span class="s">"6304"</span>;          <span class="c">// country + CRC tag</span>
+  <span class="k">return</span> p + <span class="f">crc16</span>(p);
+}</pre>
+
+  <p>Feed that string into any QR encoder (e.g. <code class="inl">qrcode</code> on the client) to draw the image. <strong>This part is identical in both strategies</strong> — the difference is <em>who</em> generates it and whether it carries a reference you can later match.</p>
+  <div class="callout">
+    <span class="tag" style="color:var(--primary)">Important nuance</span>
+    <p style="margin:0">A bare phone/ID QR carries <strong>no per‑transaction reference</strong>. If you want the bank to echo back a reference you control, you need PromptPay <strong>Bill Payment (tag 30)</strong> with a Biller ID + Ref1/Ref2 — which requires a corporate/merchant arrangement. A gateway gives you this for free by issuing a unique QR per charge. Keep this in mind for §06.</p>
+  </div>
+</section>
+
+<!-- 04 -->
+<section id="verify">
+  <span class="knum">04 — Auto‑verification</span>
+  <h2>Two ways the server learns "paid"</h2>
+
+  <div class="grid2">
+    <div class="card">
+      <span class="pill rec">Recommended · scale</span>
+      <h4>A · Gateway + webhook</h4>
+      <p>A PSP (Opn&nbsp;Payments/Omise, Stripe, 2C2P, GB&nbsp;Prime&nbsp;Pay…) issues a <em>dynamic</em> PromptPay QR for each charge. When the payer confirms in their bank app, the gateway is notified by the rail and fires a signed <strong>webhook</strong> to your server (<code class="inl">charge.complete</code> / <code class="inl">payment_intent.succeeded</code>).</p>
+      <ul class="clean" style="font-size:14.5px">
+        <li>Truly hands‑off — no upload, no human step.</li>
+        <li>Unique reference per tip ⇒ no matching ambiguity.</li>
+        <li>Costs a % fee; needs KYC / business onboarding.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <span class="pill solo">Good for individuals</span>
+      <h4>B · Slip‑verification API</h4>
+      <p>The creator keeps their own PromptPay number. You generate the QR yourself. After paying, the payer uploads the <strong>transfer slip</strong>; your backend extracts the slip's QR (Sending Bank&nbsp;ID + Transaction Reference) and calls a verifier (SlipOK, EasySlip, RDCW, or bank Slip‑Verify APIs) which confirms the transfer against the bank network.</p>
+      <ul class="clean" style="font-size:14.5px">
+        <li>Works on a plain personal PromptPay ID.</li>
+        <li>Cheap / pay‑per‑check; minimal onboarding.</li>
+        <li>One extra user step (upload). Guard against re‑used slips.</li>
+      </ul>
+    </div>
+  </div>
+
+  <p style="font-size:14.5px; color:var(--ink-soft)"><strong>C · Bank Open API / statement polling</strong> (SCB, KBank merchant APIs) is a third path — the bank pushes inbound‑transfer notifications or you poll the account statement and match. It needs a business account and is closest to "A" in effort, so it isn't broken out below.</p>
+
+  <table>
+    <thead><tr><th>Dimension</th><th>A · Gateway</th><th>B · Slip verify</th></tr></thead>
+    <tbody>
+      <tr><td>User effort after paying</td><td class="yes">None</td><td>Upload slip</td></tr>
+      <tr><td>Per‑txn reference</td><td class="yes">Built‑in</td><td class="no">Must engineer (§06)</td></tr>
+      <tr><td>Onboarding</td><td>KYC / business</td><td class="yes">Light</td></tr>
+      <tr><td>Cost model</td><td>% of volume</td><td>Per verification</td></tr>
+      <tr><td>Money lands in</td><td>Gateway → payout</td><td class="yes">Creator account directly</td></tr>
+      <tr><td>Best for</td><td>Platform at scale</td><td>Solo creators / MVP</td></tr>
+    </tbody>
+  </table>
+  <div class="callout">
+    <span class="tag" style="color:var(--primary)">Recommendation</span>
+    <p style="margin:0">Ship the MVP on <strong>B (slip verification)</strong> so creators can start with nothing but a phone number, and design the tip lifecycle so that swapping in <strong>A (gateway)</strong> later is just a different "payment provider" implementation behind the same interface.</p>
+  </div>
+</section>
+
+<!-- 05 -->
+<section id="flow">
+  <span class="knum">05 — Payment flows</span>
+  <h2>Step by step</h2>
+
+  <h3>Flow A — Gateway + webhook</h3>
+  <div class="flow">
+    <div class="step"><span class="lane user">supporter</span>Picks amount + writes a message on the creator's page, hits <span class="kbd">Send tip</span>.</div>
+    <div class="step"><span class="lane">backend</span>Creates a <code class="inl">tip</code> row (<code class="inl">PENDING</code>), then calls the gateway to create a charge for that amount → receives a QR payload + a <code class="inl">charge_id</code>.</div>
+    <div class="step"><span class="lane">client</span>Renders the gateway's QR; begins polling <code class="inl">GET /tips/:id</code> (or opens an SSE stream).</div>
+    <div class="step"><span class="lane bank">supporter</span>Scans with their bank app and confirms the transfer.</div>
+    <div class="step"><span class="lane bank">gateway</span>Rail settles → gateway fires <code class="inl">charge.complete</code> webhook to <code class="inl">POST /webhooks/psp</code>.</div>
+    <div class="step"><span class="lane">backend</span>Verifies the webhook signature, matches <code class="inl">charge_id</code> → flips the tip to <code class="inl">PAID</code>, records the message, credits the creator's ledger.</div>
+    <div class="step"><span class="lane">client</span>Next poll / push returns <code class="inl">PAID</code> → confetti, thank‑you, message posted to the creator's feed.</div>
+  </div>
+
+  <h3>Flow B — Slip verification</h3>
+  <div class="flow">
+    <div class="step"><span class="lane user">supporter</span>Picks amount + message → <span class="kbd">Send tip</span>.</div>
+    <div class="step"><span class="lane">backend</span>Creates a <code class="inl">PENDING</code> tip with an <strong>expected amount</strong> (see §06 satang trick) and TTL.</div>
+    <div class="step"><span class="lane">client</span>Renders the creator's own PromptPay QR for that exact amount.</div>
+    <div class="step"><span class="lane bank">supporter</span>Pays in their bank app, then uploads the resulting slip image.</div>
+    <div class="step"><span class="lane">backend</span>Reads the slip's embedded QR (Sending Bank ID + Transaction Ref) and calls the slip‑verify API.</div>
+    <div class="step"><span class="lane">backend</span>Asserts: <em>verified true</em> · receiver proxy = creator's ID · amount = expected · ref not seen before. All pass ⇒ <code class="inl">PAID</code>.</div>
+    <div class="step"><span class="lane">client</span>Shows confirmation; the message is posted.</div>
+  </div>
+</section>
+
+<!-- 06 -->
+<section id="match">
+  <span class="knum">06 — Matching &amp; reconciliation</span>
+  <h2>Telling two ฿100 tips apart</h2>
+  <p>With a gateway, every charge has its own reference — no problem. With a <strong>plain PromptPay number</strong>, two people tipping ฿100 to the same creator at the same time produce indistinguishable transfers. Strategies, best first:</p>
+  <ul class="clean">
+    <li><strong>Per‑transaction QR via gateway / Bill Payment Ref1‑Ref2</strong> — the only fully robust answer. Use it if you have merchant access.</li>
+    <li><strong>Satang fingerprint</strong> — nudge each pending amount by a unique sub‑baht offset (฿100.00 → ฿100.07). The verified amount then maps to exactly one pending tip within the window. Cheap, works on a bare number; cap the offset and expire fast to avoid collisions.</li>
+    <li><strong>Slip reference uniqueness</strong> — each real transfer has a unique Transaction Reference. Store every consumed ref; reject duplicates so one slip can't claim two tips (replay defence).</li>
+    <li><strong>Tight time window + single open intent</strong> — only allow one pending tip per (creator, amount) at a time; queue others. Simplest, lowest throughput.</li>
+  </ul>
+  <p>Always treat a verification as authoritative only when <strong>amount</strong>, <strong>receiver proxy</strong>, and <strong>unused reference</strong> all line up. Anything less stays <code class="inl">PENDING</code> and expires.</p>
+</section>
+
+<!-- 07 -->
+<section id="data">
+  <span class="knum">07 — Data model</span>
+  <h2>Tables</h2>
+  <table>
+    <thead><tr><th>Table</th><th>Key fields</th><th>Notes</th></tr></thead>
+    <tbody>
+      <tr><td><code>users</code></td><td><code>id, email, password_hash, role</code></td><td>Auth. Hash with argon2/bcrypt. A user may also be a creator.</td></tr>
+      <tr><td><code>creators</code></td><td><code>user_id, handle, display_name, bio, avatar, promptpay_id, presets[], provider</code></td><td>Public profile. <code>provider</code> = which payment strategy this creator uses.</td></tr>
+      <tr><td><code>tips</code></td><td><code>id, creator_id, gross, expected_amount, currency, message, supporter_name, status, ref, charge_id, expires_at, paid_at</code></td><td>One row per intent. <code>status</code> ∈ PENDING · PAID · EXPIRED · FAILED. <code>ref</code> is the consumed bank/charge reference (unique).</td></tr>
+      <tr><td><code>webhook_events</code></td><td><code>id, provider, external_id, payload, signature_ok, processed_at</code></td><td>Raw inbound log. <code>external_id</code> unique ⇒ idempotent replays.</td></tr>
+      <tr><td><code>ledger</code></td><td><code>creator_id, tip_id, amount, type, balance_after</code></td><td>Append‑only. Drives payout & dashboard totals.</td></tr>
+    </tbody>
+  </table>
+  <p>The <code class="inl">tips.status</code> machine: <code class="inl">PENDING → PAID</code> (verified) · <code class="inl">PENDING → EXPIRED</code> (TTL hits) · <code class="inl">PENDING → FAILED</code> (mismatch). Transitions out of <code class="inl">PENDING</code> are one‑way and idempotent.</p>
+</section>
+
+<!-- 08 -->
+<section id="api">
+  <span class="knum">08 — API surface</span>
+  <h2>Endpoints</h2>
+  <table>
+    <thead><tr><th>Method · Path</th><th>Does</th></tr></thead>
+    <tbody>
+      <tr><td><code>POST /auth/signup · /login</code></td><td>Create account / issue session (JWT or cookie).</td></tr>
+      <tr><td><code>GET /c/:handle</code></td><td>Public creator profile + presets.</td></tr>
+      <tr><td><code>POST /tips</code></td><td>Create a tip intent → returns <code>{ id, qr_payload, expected_amount, expires_at }</code>.</td></tr>
+      <tr><td><code>GET /tips/:id</code></td><td>Status poll → <code>{ status }</code>. Client stops on PAID/EXPIRED.</td></tr>
+      <tr><td><code>POST /tips/:id/slip</code></td><td><em>Flow B only</em> — upload slip; backend verifies &amp; resolves status.</td></tr>
+      <tr><td><code>POST /webhooks/psp</code></td><td><em>Flow A only</em> — gateway callback. Verify signature, then resolve.</td></tr>
+      <tr><td><code>GET /me/tips</code></td><td>Creator dashboard: received tips, messages, totals.</td></tr>
+    </tbody>
+  </table>
+
+  <p>Skeleton of the part that must never be sloppy — the webhook receiver:</p>
+  <pre><span class="c">// POST /webhooks/psp  — the ONLY place a tip becomes PAID (flow A)</span>
+app.post(<span class="s">"/webhooks/psp"</span>, <span class="k">async</span> (req, res) =&gt; {
+  <span class="k">if</span> (!verifySignature(req.rawBody, req.headers[<span class="s">"x-signature"</span>])) <span class="k">return</span> res.sendStatus(<span class="f">401</span>);
+
+  <span class="k">const</span> evt = req.body;
+  <span class="c">// idempotency: a gateway may deliver the same event many times</span>
+  <span class="k">if</span> (<span class="k">await</span> events.exists(evt.id)) <span class="k">return</span> res.sendStatus(<span class="f">200</span>);
+  <span class="k">await</span> events.log(evt);
+
+  <span class="k">if</span> (evt.type === <span class="s">"charge.complete"</span> &amp;&amp; evt.data.status === <span class="s">"successful"</span>) {
+    <span class="k">await</span> tips.markPaid({
+      chargeId: evt.data.id,
+      amount:   evt.data.amount,
+      ref:      evt.data.id,        <span class="c">// unique → dedupe</span>
+    });                              <span class="c">// no‑op if already PAID</span>
+  }
+  res.sendStatus(<span class="f">200</span>);       <span class="c">// always 200 once stored, else gateway retries</span>
+});</pre>
+</section>
+
+<!-- 09 -->
+<section id="realtime">
+  <span class="knum">09 — "Paid!" in real time</span>
+  <h2>Closing the loop on the client</h2>
+  <p>The supporter is staring at a QR; they expect the page to react the instant they pay. Two patterns:</p>
+  <div class="grid2">
+    <div class="card">
+      <h4>Polling</h4>
+      <p><code class="inl">GET /tips/:id</code> every ~2s until <code class="inl">PAID</code> or <code class="inl">EXPIRED</code>. Trivial to build, fine at low volume, slightly laggy. Always stop at the TTL.</p>
+    </div>
+    <div class="card">
+      <h4>Server‑sent events</h4>
+      <p>Open <code class="inl">GET /tips/:id/stream</code>; backend pushes the status flip the moment the webhook resolves. Instant UX, one connection, no polling storm. Preferred once volume grows.</p>
+    </div>
+  </div>
+  <p>Either way the rule holds: <strong>the client only ever <em>reads</em> status</strong>. It can never set it. The confetti fires off server‑confirmed truth, not a button press.</p>
+</section>
+
+<!-- 10 -->
+<section id="security">
+  <span class="knum">10 — Security &amp; fraud</span>
+  <h2>What can go wrong</h2>
+  <ul class="clean">
+    <li><strong>Never trust the client.</strong> Status is server‑only; the tip composer can't declare success.</li>
+    <li><strong>Verify webhook signatures</strong> with the provider secret over the raw body. Reject unsigned/garbage. Whitelist source IPs if offered.</li>
+    <li><strong>Idempotency everywhere.</strong> Unique constraints on <code class="inl">webhook_events.external_id</code> and <code class="inl">tips.ref</code>; <code class="inl">markPaid</code> is a no‑op on an already‑paid tip. Gateways retry — design for at‑least‑once delivery.</li>
+    <li><strong>Slip replay (Flow B).</strong> A reused or photoshopped slip is the main threat. Defences: store consumed transaction refs, require amount + receiver match, only trust the verifier's API response (not OCR of the image), and rate‑limit uploads per tip.</li>
+    <li><strong>Amount &amp; receiver assertion.</strong> A verified payment must match the expected amount and the creator's own proxy ID — otherwise it's someone else's transfer.</li>
+    <li><strong>Expire aggressively.</strong> Short TTL on pending tips frees the satang fingerprint and shrinks the matching window.</li>
+    <li><strong>Secrets server‑side only.</strong> Slip‑verify and gateway credentials never reach the browser.</li>
+    <li><strong>Message moderation.</strong> Supporter messages are public — sanitise, length‑cap, and filter before they hit a creator's feed.</li>
+  </ul>
+</section>
+
+<!-- 11 -->
+<section id="stack">
+  <span class="knum">11 — Stack &amp; roadmap</span>
+  <h2>Suggested build order</h2>
+  <div class="grid2">
+    <div class="card">
+      <h4>A reasonable stack</h4>
+      <ul class="clean" style="font-size:14.5px">
+        <li>Frontend: any SPA framework + a QR encoder library.</li>
+        <li>Backend: Node/TS (or Go/Python) REST API.</li>
+        <li>DB: Postgres (unique constraints + transactions matter here).</li>
+        <li>Payments: slip‑verify provider for MVP; gateway adapter behind the same interface for v2.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>Phases</h4>
+      <ul class="clean" style="font-size:14.5px">
+        <li><strong>P1</strong> Auth + creator profiles + tip composer + self‑generated QR (manual confirm, internal only).</li>
+        <li><strong>P2</strong> Slip‑verify integration → real auto‑confirm + satang matching.</li>
+        <li><strong>P3</strong> Real‑time SSE, dashboard, ledger &amp; payouts.</li>
+        <li><strong>P4</strong> Swap/add gateway provider for hands‑off flow at scale.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="callout">
+    <span class="tag" style="color:var(--primary)">One sentence to remember</span>
+    <p style="margin:0; font-family:var(--display); font-size:20px; font-style:italic">A tip is real only when an authority outside your client — a gateway webhook or a slip verifier — says the baht moved.</p>
+  </div>
+</section>
+
+</main>
+
+<footer class="wrap">
+  <p>tipme · system design &amp; working principles · THB / PromptPay. This document describes architecture and logic; it is not production code. Verify current capabilities, fees, and compliance requirements with each payment provider before integrating, and confirm PromptPay / Bank of Thailand rules for your use case.</p>
+</footer>
+
+</body>
+</html>
