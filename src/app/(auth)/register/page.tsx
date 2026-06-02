@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
+import StreamlabsButton from "@/components/streamlabs-button";
 
 function slugify(value: string): string {
   return value
@@ -187,6 +188,16 @@ export default function RegisterPage() {
             )}
           </button>
         </form>
+
+        {/* Divider */}
+        <div className="my-6 flex items-center gap-3">
+          <div className="h-px flex-1 bg-slate-200" />
+          <span className="text-xs font-medium uppercase tracking-wider text-slate-400">or</span>
+          <div className="h-px flex-1 bg-slate-200" />
+        </div>
+
+        {/* Streamlabs OAuth */}
+        <StreamlabsButton label="Sign up with Streamlabs" />
 
         {/* Footer actions */}
         <div className="mt-6 border-t border-slate-100 pt-5 text-center text-sm text-slate-500">

@@ -64,6 +64,39 @@ export function exchangeCode(code: string): Promise<StreamlabsTokens> {
   return requestTokens({ grant_type: "authorization_code", code });
 }
 
+export interface StreamlabsUser {
+  id: string;
+  displayName: string;
+}
+
+// Identifies the streamer behind an access token. Used by "Login with Streamlabs"
+// to find-or-create the matching Tippy account. The /user response nests one
+// object per linked platform; we key off the stable streamlabs.id.
+export async function getStreamlabsUser(accessToken: string): Promise<StreamlabsUser> {
+  const res = await fetch(`${BASE}/user`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!res.ok) {
+    throw new Error(`Streamlabs user request failed (${res.status}): ${await res.text()}`);
+  }
+  const json = (await res.json()) as {
+    streamlabs?: { id?: number | string; display_name?: string };
+    twitch?: { display_name?: string; name?: string };
+    youtube?: { title?: string };
+  };
+  const id = json.streamlabs?.id;
+  if (id === undefined || id === null) {
+    throw new Error("Streamlabs user response did not include an id");
+  }
+  const displayName =
+    json.streamlabs?.display_name ||
+    json.twitch?.display_name ||
+    json.twitch?.name ||
+    json.youtube?.title ||
+    `streamer_${id}`;
+  return { id: String(id), displayName };
+}
+
 export function refreshTokens(refreshToken: string): Promise<StreamlabsTokens> {
   return requestTokens({ grant_type: "refresh_token", refresh_token: refreshToken });
 }

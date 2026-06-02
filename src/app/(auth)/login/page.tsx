@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { signIn } from "next-auth/react";
+import StreamlabsButton from "@/components/streamlabs-button";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -11,6 +12,16 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  // Surface errors handed back by the Streamlabs OAuth routes via ?error=.
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get("error");
+    if (code === "streamlabs") {
+      setError("Streamlabs sign-in failed. Please try again.");
+    } else if (code === "streamlabs_unconfigured") {
+      setError("Streamlabs login isn't configured on this server yet.");
+    }
+  }, []);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -121,6 +132,16 @@ export default function LoginPage() {
             )}
           </button>
         </form>
+
+        {/* Divider */}
+        <div className="my-6 flex items-center gap-3">
+          <div className="h-px flex-1 bg-slate-200" />
+          <span className="text-xs font-medium uppercase tracking-wider text-slate-400">or</span>
+          <div className="h-px flex-1 bg-slate-200" />
+        </div>
+
+        {/* Streamlabs OAuth */}
+        <StreamlabsButton label="Log in with Streamlabs" />
 
         {/* Footer actions */}
         <div className="mt-6 border-t border-slate-100 pt-5 text-center text-sm text-slate-500">

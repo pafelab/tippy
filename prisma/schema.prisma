@@ -15,7 +15,11 @@ datasource db {
 model User {
   id           String          @id @default(cuid())
   email        String          @unique
-  passwordHash String
+  // Null for accounts created via "Login with Streamlabs" (no local password).
+  passwordHash String?
+  // Streamlabs account id, set for users who signed in with Streamlabs. Unique
+  // so a Streamlabs identity maps to exactly one Tippy account.
+  streamlabsUserId String?     @unique
   createdAt    DateTime        @default(now())
   profile      StreamerProfile?
   donations    Donation[]
